@@ -1,7 +1,8 @@
 #include <raylib.h>
-
+bool boxesOverlap() { return false; }
 int main() {
     int centreX = 425, centreY = 225, radius = 25;
+    int rWidth = 200, rHeight = 100, rXpos = 200, rYpos = 350;
     const int speed = 4;
     const int screenWidth = 800;
     const int screenHeight = 600;
@@ -37,10 +38,18 @@ int main() {
 
         BeginDrawing();
         ClearBackground(BLACK);
-        DrawRectangle(0, 0, 400, 200, RED);
+        if (centreX - radius <= rXpos + rWidth &&
+            centreY - radius <= rYpos + rHeight && centreX + radius >= rXpos &&
+            centreY + radius >= rYpos) {
+            DrawRectangle(rXpos, rYpos, rWidth, rHeight, YELLOW);
+        } else {
+            DrawRectangle(rXpos, rYpos, rWidth, rHeight, RED);
+        }
+
         DrawCircle(centreX, centreY, radius, WHITE);
         DrawRectangleLines(centreX - radius, centreY - radius, 2 * radius,
                            2 * radius, GREEN);
+
         EndDrawing();
     }
 
