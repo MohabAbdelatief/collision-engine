@@ -1,5 +1,12 @@
 #include <raylib.h>
-bool boxesOverlap() { return false; }
+
+struct Box {
+    int x, y, width, height;
+};
+bool boxesOverlap(const Box &boxA, const Box &boxB) {
+    return (boxA.x <= boxB.x + boxB.width && boxA.y <= boxB.y + boxB.height &&
+            boxA.x + boxA.width >= boxB.x && boxA.y + boxA.height >= boxB.y);
+}
 int main() {
     int centreX = 425, centreY = 225, radius = 25;
     int rWidth = 200, rHeight = 100, rXpos = 200, rYpos = 350;
@@ -11,6 +18,10 @@ int main() {
     SetTargetFPS(60);
 
     while (!WindowShouldClose()) {
+        Box circleBox{centreX - radius, centreY - radius, 2 * radius,
+                      2 * radius};
+        Box redBox{rXpos, rYpos, rWidth, rHeight};
+        Color boxColor;
         if (IsKeyDown(KEY_LEFT)) {
             centreX -= speed;
             if (centreX - radius <= 0) {
@@ -38,14 +49,8 @@ int main() {
 
         BeginDrawing();
         ClearBackground(BLACK);
-        if (centreX - radius <= rXpos + rWidth &&
-            centreY - radius <= rYpos + rHeight && centreX + radius >= rXpos &&
-            centreY + radius >= rYpos) {
-            DrawRectangle(rXpos, rYpos, rWidth, rHeight, YELLOW);
-        } else {
-            DrawRectangle(rXpos, rYpos, rWidth, rHeight, RED);
-        }
-
+        boxColor = boxesOverlap(redBox, circleBox) ? YELLOW : RED;
+        DrawRectangle(rXpos, rYpos, rWidth, rHeight, boxColor);
         DrawCircle(centreX, centreY, radius, WHITE);
         DrawRectangleLines(centreX - radius, centreY - radius, 2 * radius,
                            2 * radius, GREEN);
