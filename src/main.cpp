@@ -19,6 +19,22 @@ bool boxesOverlap(const Box &boxA, const Box &boxB) {
             boxA.x + boxA.width >= boxB.x && boxA.y + boxA.height >= boxB.y);
 }
 
+bool pointInBox(double x, double y, const Box &box) {
+    return (x >= box.x && x <= box.x + box.width && y >= box.y &&
+            y <= box.y + box.height);
+}
+
+bool circleBoxOverlap(const Circle &circle, const Box &box) {
+    for (int angle = 0; angle < 360; angle += 15) {
+        double dotX = circle.x + circle.radius * std::cos(angle * DEG2RAD);
+        double dotY = circle.y + circle.radius * std::sin(angle * DEG2RAD);
+        if (pointInBox(dotX, dotY, box)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 int main() {
     const int speed = 4;
     const int screenWidth = 800;
@@ -28,57 +44,58 @@ int main() {
     SetTargetFPS(60);
 
     Box redBox{200, 350, 200, 100};
-    Circle circleWhite{600, 450, 40};
+    Circle circleBlack{600, 450, 40};
     Circle circlePurple{425, 225, 25};
 
     while (!WindowShouldClose()) {
         Color boxColor;
         Color circleColor;
         if (IsKeyDown(KEY_LEFT)) {
-            circleWhite.x -= speed;
-            if (circleWhite.x - circleWhite.radius <= 0) {
-                circleWhite.x = 0 + circleWhite.radius;
+            circleBlack.x -= speed;
+            if (circleBlack.x - circleBlack.radius <= 0) {
+                circleBlack.x = 0 + circleBlack.radius;
             }
         }
         if (IsKeyDown(KEY_RIGHT)) {
-            circleWhite.x += speed;
-            if (circleWhite.x + circleWhite.radius >= screenWidth) {
-                circleWhite.x = screenWidth - circleWhite.radius;
+            circleBlack.x += speed;
+            if (circleBlack.x + circleBlack.radius >= screenWidth) {
+                circleBlack.x = screenWidth - circleBlack.radius;
             }
         }
         if (IsKeyDown(KEY_UP)) {
-            circleWhite.y -= speed;
-            if (circleWhite.y - circleWhite.radius <= 0) {
-                circleWhite.y = 0 + circleWhite.radius;
+            circleBlack.y -= speed;
+            if (circleBlack.y - circleBlack.radius <= 0) {
+                circleBlack.y = 0 + circleBlack.radius;
             }
         }
         if (IsKeyDown(KEY_DOWN)) {
-            circleWhite.y += speed;
-            if (circleWhite.y + circleWhite.radius >= screenHeight) {
-                circleWhite.y = screenHeight - circleWhite.radius;
+            circleBlack.y += speed;
+            if (circleBlack.y + circleBlack.radius >= screenHeight) {
+                circleBlack.y = screenHeight - circleBlack.radius;
             }
         }
 
-        Box circleBox{circleWhite.x - circleWhite.radius,
-                      circleWhite.y - circleWhite.radius,
-                      2 * circleWhite.radius, 2 * circleWhite.radius};
-        boxColor = boxesOverlap(redBox, circleBox) ? YELLOW : RED;
+        boxColor = circleBoxOverlap(circleBlack, redBox) ? YELLOW : RED;
         circleColor =
-            circlesOverlap(circleWhite, circlePurple) ? WHITE : PURPLE;
+            circlesOverlap(circleBlack, circlePurple) ? BLACK : PURPLE;
 
         BeginDrawing();
-        ClearBackground(BLACK);
+        ClearBackground(WHITE);
         DrawRectangle(redBox.x, redBox.y, redBox.width, redBox.height,
                       boxColor);
         DrawCircle(circlePurple.x, circlePurple.y, circlePurple.radius,
                    circleColor);
-        DrawCircle(circleWhite.x, circleWhite.y, circleWhite.radius,
+        DrawCircle(circleBlack.x, circleBlack.y, circleBlack.radius,
                    circleColor);
-        DrawRectangleLines(circleWhite.x - circleWhite.radius,
-                           circleWhite.y - circleWhite.radius,
-                           2 * circleWhite.radius, 2 * circleWhite.radius,
-                           GREEN);
 
+        for (int angle = 0; angle < 360; angle += 15) {
+            double dotX =
+                circleBlack.x + circleBlack.radius * std::cos(angle * DEG2RAD);
+            double dotY =
+                circleBlack.y + circleBlack.radius * std::sin(angle * DEG2RAD);
+            Color dotColor = pointInBox(dotX, dotY, redBox) ? BLUE : ORANGE;
+            DrawCircle(dotX, dotY, 4, dotColor);
+        }
         EndDrawing();
     }
 
