@@ -1,13 +1,19 @@
 #include <cmath>
 #include <raylib.h>
+#include <vector>
 
+// MARK: - SHAPES
 struct Circle {
     int x, y, radius;
 };
 struct Box {
     int x, y, width, height;
 };
+struct Polygon {
+    std::vector<Vector2> points;
+};
 
+// MARK: - Collision Detection
 bool circlesOverlap(const Circle &circleA, const Circle &circleB) {
     // Pythagoras Theorem
     const int dx = circleB.x - circleA.x, dy = circleB.y - circleA.y;
@@ -35,6 +41,7 @@ bool circleBoxOverlap(const Circle &circle, const Box &box) {
     return false;
 }
 
+// MARK: - DEMO
 int main() {
     const int speed = 4;
     const int screenWidth = 800;
@@ -46,6 +53,7 @@ int main() {
     Box redBox{200, 350, 200, 100};
     Circle circleBlack{600, 450, 40};
     Circle circlePurple{425, 225, 25};
+    Polygon rock{{{500, 100}, {650, 90}, {700, 220}, {600, 320}, {480, 280}}};
 
     while (!WindowShouldClose()) {
         Color boxColor;
@@ -87,7 +95,14 @@ int main() {
                    circleColor);
         DrawCircle(circleBlack.x, circleBlack.y, circleBlack.radius,
                    circleColor);
-
+        for (size_t i = 0; i < rock.points.size(); i++) {
+            if (i != rock.points.size() - 1) {
+                DrawLineV(rock.points[i], rock.points[i + 1], BLACK);
+            } else {
+                DrawLineV(rock.points[i], rock.points[0], BLACK);
+            }
+        }
+        
         for (int angle = 0; angle < 360; angle += 15) {
             double dotX =
                 circleBlack.x + circleBlack.radius * std::cos(angle * DEG2RAD);
