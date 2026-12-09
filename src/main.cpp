@@ -12,7 +12,10 @@ struct Box {
 struct Polygon {
     std::vector<Vector2> points;
 };
-
+struct Ray2D {
+    Vector2 start;
+    Vector2 end;
+};
 // MARK: - Collision Detection
 bool circlesOverlap(const Circle &circleA, const Circle &circleB) {
     // Pythagoras Theorem
@@ -40,7 +43,35 @@ bool circleBoxOverlap(const Circle &circle, const Box &box) {
     }
     return false;
 }
+bool pointInPolygon(const Vector2 &point, const Polygon &polygon) {
+    int count = 0;
+    Vector2 firstPoint;
+    Vector2 secondPoint;
+    float fraction;
+    float crossX;
+    for (size_t i = 0; i < polygon.points.size(); i++) {
+        firstPoint = polygon.points[i];
+        if (i != polygon.points.size() - 1) {
+            secondPoint = polygon.points[i + 1];
+        } else {
+            secondPoint = polygon.points[0];
+        }
 
+        if ((point.y >= firstPoint.y && point.y <= secondPoint.y) ||
+            (point.y <= firstPoint.y && point.y >= secondPoint.y)) {
+            fraction =
+                (point.y - firstPoint.y) / (secondPoint.y - firstPoint.y);
+            crossX = firstPoint.x + (fraction * (secondPoint.x - firstPoint.x));
+            if (crossX > point.x) {
+                count++;
+            }
+        }
+    }
+    if (count % 2) {
+        return true;
+    }
+    return false;
+}
 // MARK: - DEMO
 int main() {
     const int speed = 4;
@@ -54,6 +85,7 @@ int main() {
     Circle circleBlack{600, 450, 40};
     Circle circlePurple{425, 225, 25};
     Polygon rock{{{500, 100}, {650, 90}, {700, 220}, {600, 320}, {480, 280}}};
+    Ray2D ray{{450, 200}, {screenWidth, 200}};
 
     while (!WindowShouldClose()) {
         Color boxColor;
@@ -95,6 +127,10 @@ int main() {
                    circleColor);
         DrawCircle(circleBlack.x, circleBlack.y, circleBlack.radius,
                    circleColor);
+        DrawCircleV(ray.start, 4, RED);
+        DrawLineV(ray.start, ray.end, RED);
+        DrawText(TextFormat("%d", pointInPolygon(ray.start, rock)), 10, 10, 20,
+                 BLACK);
         for (size_t i = 0; i < rock.points.size(); i++) {
             if (i != rock.points.size() - 1) {
                 DrawLineV(rock.points[i], rock.points[i + 1], BLACK);
@@ -102,7 +138,7 @@ int main() {
                 DrawLineV(rock.points[i], rock.points[0], BLACK);
             }
         }
-        
+
         for (int angle = 0; angle < 360; angle += 15) {
             double dotX =
                 circleBlack.x + circleBlack.radius * std::cos(angle * DEG2RAD);
