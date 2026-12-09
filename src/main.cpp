@@ -72,6 +72,19 @@ bool pointInPolygon(const Vector2 &point, const Polygon &polygon) {
     }
     return false;
 }
+
+bool circlePolygonOverlap(const Circle &circle, const Polygon &polygon) {
+    Vector2 points;
+    for (int angle = 0; angle < 360; angle += 15) {
+        float dotX = circle.x + circle.radius * std::cos(angle * DEG2RAD);
+        float dotY = circle.y + circle.radius * std::sin(angle * DEG2RAD);
+        points = {dotX, dotY};
+        if (pointInPolygon(points, polygon)) {
+            return true;
+        }
+    }
+    return false;
+}
 // MARK: - DEMO
 int main() {
     const int speed = 4;
@@ -90,6 +103,8 @@ int main() {
     while (!WindowShouldClose()) {
         Color boxColor;
         Color circleColor;
+        Color rockColor;
+
         if (IsKeyDown(KEY_LEFT)) {
             circleBlack.x -= speed;
             if (circleBlack.x - circleBlack.radius <= 0) {
@@ -118,6 +133,7 @@ int main() {
         boxColor = circleBoxOverlap(circleBlack, redBox) ? YELLOW : RED;
         circleColor =
             circlesOverlap(circleBlack, circlePurple) ? BLACK : PURPLE;
+        rockColor = circlePolygonOverlap(circleBlack, rock) ? PURPLE : BLACK;
 
         BeginDrawing();
         ClearBackground(WHITE);
@@ -129,13 +145,12 @@ int main() {
                    circleColor);
         DrawCircleV(ray.start, 4, RED);
         DrawLineV(ray.start, ray.end, RED);
-        DrawText(TextFormat("%d", pointInPolygon(ray.start, rock)), 10, 10, 20,
-                 BLACK);
+
         for (size_t i = 0; i < rock.points.size(); i++) {
             if (i != rock.points.size() - 1) {
-                DrawLineV(rock.points[i], rock.points[i + 1], BLACK);
+                DrawLineV(rock.points[i], rock.points[i + 1], rockColor);
             } else {
-                DrawLineV(rock.points[i], rock.points[0], BLACK);
+                DrawLineV(rock.points[i], rock.points[0], rockColor);
             }
         }
 
