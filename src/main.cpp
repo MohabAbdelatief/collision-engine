@@ -3,6 +3,10 @@
 #include <raylib.h>
 #include <vector>
 
+// MARK: - SETTINGS
+const int screenWidth = 800;
+const int screenHeight = 600;
+
 // MARK: - SHAPES
 struct Circle {
     int x, y, radius;
@@ -20,7 +24,7 @@ struct Ray2D {
 struct Projection {
     float min, max;
 };
-//
+// MARK: - SEPARATING AXIS THEOREM
 Vector2 getNormal(const Vector2 &firstPoint, const Vector2 &secondPoint) {
     Vector2 edgeVector;
     edgeVector.x = secondPoint.x - firstPoint.x;
@@ -46,6 +50,63 @@ Projection projectPolygon(const Polygon &polygon, const Vector2 &axis) {
 
     return projection;
 }
+
+bool projectionsOverlap(const Projection &polygonProjectionOne,
+                        const Projection &polygonProjectionTwo) {
+    if (polygonProjectionOne.max < polygonProjectionTwo.min ||
+        polygonProjectionTwo.max < polygonProjectionOne.min) {
+        return false;
+    }
+    return true;
+}
+
+bool polygonsOverlap(const Polygon &polygonOne, const Polygon &polygonTwo) {
+    Vector2 firstPoint;
+    Vector2 secondPoint;
+    Vector2 normalEdge;
+
+    Projection projectionOne;
+    Projection projectionTwo;
+    bool isProjectionOverlap;
+
+    for (size_t i = 0; i < polygonOne.points.size(); i++) {
+        firstPoint = polygonOne.points[i];
+        if (i != polygonOne.points.size() - 1) {
+            secondPoint = polygonOne.points[i + 1];
+        } else {
+            secondPoint = polygonOne.points[0];
+        }
+        normalEdge = getNormal(firstPoint, secondPoint);
+        projectionOne = projectPolygon(polygonOne, normalEdge);
+        projectionTwo = projectPolygon(polygonTwo, normalEdge);
+
+        isProjectionOverlap = projectionsOverlap(projectionOne, projectionTwo);
+
+        if (!isProjectionOverlap) {
+            return false;
+        }
+    }
+
+    for (size_t i = 0; i < polygonTwo.points.size(); i++) {
+        firstPoint = polygonTwo.points[i];
+        if (i != polygonTwo.points.size() - 1) {
+            secondPoint = polygonTwo.points[i + 1];
+        } else {
+            secondPoint = polygonTwo.points[0];
+        }
+        normalEdge = getNormal(firstPoint, secondPoint);
+        projectionOne = projectPolygon(polygonOne, normalEdge);
+        projectionTwo = projectPolygon(polygonTwo, normalEdge);
+
+        isProjectionOverlap = projectionsOverlap(projectionOne, projectionTwo);
+
+        if (!isProjectionOverlap) {
+            return false;
+        }
+    }
+    return true;
+}
+
 // MARK: - Collision Detection
 bool circlesOverlap(const Circle &circleA, const Circle &circleB) {
     // Pythagoras Theorem
@@ -116,11 +177,81 @@ bool circlePolygonOverlap(const Circle &circle, const Polygon &polygon) {
     }
     return false;
 }
+
+// MARK: - CONTROLS
+void movePolygon(Polygon &polygon, const int speed) {
+    if (IsKeyDown(KEY_A)) {
+        for (auto &point : polygon.points) {
+            point.x -= speed;
+        }
+    }
+    if (IsKeyDown(KEY_D)) {
+        for (auto &point : polygon.points) {
+            point.x += speed;
+        }
+    }
+    if (IsKeyDown(KEY_W)) {
+        for (auto &point : polygon.points) {
+            point.y -= speed;
+        }
+    }
+    if (IsKeyDown(KEY_S)) {
+        for (auto &point : polygon.points) {
+            point.y += speed;
+        }
+    }
+}
+
+void moveCircle(Circle &circle, const int speed) {
+    if (IsKeyDown(KEY_LEFT)) {
+        circle.x -= speed;
+        if (circle.x - circle.radius <= 0) {
+            circle.x = 0 + circle.radius;
+        }
+    }
+    if (IsKeyDown(KEY_RIGHT)) {
+        circle.x += speed;
+        if (circle.x + circle.radius >= screenWidth) {
+            circle.x = screenWidth - circle.radius;
+        }
+    }
+    if (IsKeyDown(KEY_UP)) {
+        circle.y -= speed;
+        if (circle.y - circle.radius <= 0) {
+            circle.y = 0 + circle.radius;
+        }
+    }
+    if (IsKeyDown(KEY_DOWN)) {
+        circle.y += speed;
+        if (circle.y + circle.radius >= screenHeight) {
+            circle.y = screenHeight - circle.radius;
+        }
+    }
+}
+
+// DRAW FUNCTIONS
+void drawPolygon(const Polygon &polygon, const Color &polygonColor) {
+    for (size_t i = 0; i < polygon.points.size(); i++) {
+        if (i != polygon.points.size() - 1) {
+            DrawLineV(polygon.points[i], polygon.points[i + 1], polygonColor);
+        } else {
+            DrawLineV(polygon.points[i], polygon.points[0], polygonColor);
+        }
+    }
+}
+
+void drawCircleInteractiveBoundaries(const Circle &circle, const Box &box) {
+    for (int angle = 0; angle < 360; angle += 15) {
+        double dotX = circle.x + circle.radius * std::cos(angle * DEG2RAD);
+        double dotY = circle.y + circle.radius * std::sin(angle * DEG2RAD);
+        Color dotColor = pointInBox(dotX, dotY, box) ? BLUE : ORANGE;
+        DrawCircle(dotX, dotY, 4, dotColor);
+    }
+}
+
 // MARK: - DEMO
 int main() {
     const int speed = 4;
-    const int screenWidth = 800;
-    const int screenHeight = 600;
 
     InitWindow(screenWidth, screenHeight, "Collision Engine");
     SetTargetFPS(60);
@@ -140,39 +271,17 @@ int main() {
         Color rockColor;
         Color triangleColor;
 
-        if (IsKeyDown(KEY_LEFT)) {
-            circleBlack.x -= speed;
-            if (circleBlack.x - circleBlack.radius <= 0) {
-                circleBlack.x = 0 + circleBlack.radius;
-            }
-        }
-        if (IsKeyDown(KEY_RIGHT)) {
-            circleBlack.x += speed;
-            if (circleBlack.x + circleBlack.radius >= screenWidth) {
-                circleBlack.x = screenWidth - circleBlack.radius;
-            }
-        }
-        if (IsKeyDown(KEY_UP)) {
-            circleBlack.y -= speed;
-            if (circleBlack.y - circleBlack.radius <= 0) {
-                circleBlack.y = 0 + circleBlack.radius;
-            }
-        }
-        if (IsKeyDown(KEY_DOWN)) {
-            circleBlack.y += speed;
-            if (circleBlack.y + circleBlack.radius >= screenHeight) {
-                circleBlack.y = screenHeight - circleBlack.radius;
-            }
-        }
+        moveCircle(circleBlack, speed);
+        movePolygon(triangle, speed);
 
         boxColor = circleBoxOverlap(circleBlack, redBox) ? YELLOW : RED;
         circleColor =
             circlesOverlap(circleBlack, circlePurple) ? BLACK : PURPLE;
         rockColor = circlePolygonOverlap(circleBlack, rock) ? PURPLE : BLACK;
-        triangleColor = PURPLE;
-        
+        triangleColor = polygonsOverlap(triangle, rock) ? ORANGE : PURPLE;
+
         rockProjection = projectPolygon(rock, rockNormalEdgeSide2);
-        
+
         BeginDrawing();
         ClearBackground(WHITE);
         DrawRectangle(redBox.x, redBox.y, redBox.width, redBox.height,
@@ -186,35 +295,15 @@ int main() {
         DrawLine(rock.points[1].x, rock.points[1].y,
                  rock.points[1].x + rockNormalEdgeSide2.x,
                  rock.points[1].y + rockNormalEdgeSide2.y, GREEN);
-        DrawText(TextFormat("Minimum: %.0f", rockProjection.min), 10, 10, 20, BLACK);
-        DrawText(TextFormat("Maximum: %.0f", rockProjection.max), 10, 30, 20, BLACK);
-        
-        for (size_t i = 0; i < rock.points.size(); i++) {
-            if (i != rock.points.size() - 1) {
-                DrawLineV(rock.points[i], rock.points[i + 1], rockColor);
-            } else {
-                DrawLineV(rock.points[i], rock.points[0], rockColor);
-            }
-        }
+        DrawText(TextFormat("Minimum: %.0f", rockProjection.min), 10, 10, 20,
+                 BLACK);
+        DrawText(TextFormat("Maximum: %.0f", rockProjection.max), 10, 30, 20,
+                 BLACK);
 
-        for (size_t i = 0; i < triangle.points.size(); i++) {
-            if (i != triangle.points.size() - 1) {
-                DrawLineV(triangle.points[i], triangle.points[i + 1],
-                          triangleColor);
-            } else {
-                DrawLineV(triangle.points[i], triangle.points[0],
-                          triangleColor);
-            }
-        }
+        drawPolygon(rock, rockColor);
+        drawPolygon(triangle, triangleColor);
+        drawCircleInteractiveBoundaries(circleBlack, redBox);
 
-        for (int angle = 0; angle < 360; angle += 15) {
-            double dotX =
-                circleBlack.x + circleBlack.radius * std::cos(angle * DEG2RAD);
-            double dotY =
-                circleBlack.y + circleBlack.radius * std::sin(angle * DEG2RAD);
-            Color dotColor = pointInBox(dotX, dotY, redBox) ? BLUE : ORANGE;
-            DrawCircle(dotX, dotY, 4, dotColor);
-        }
         EndDrawing();
     }
 
