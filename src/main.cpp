@@ -6,6 +6,7 @@
 // MARK: - SETTINGS
 const int screenWidth = 800;
 const int screenHeight = 600;
+const int speed = 4;
 
 // MARK: - SHAPES
 struct Circle {
@@ -229,7 +230,7 @@ void moveCircle(Circle &circle, const int speed) {
     }
 }
 
-// DRAW FUNCTIONS
+// MARK: - DRAW FUNCTIONS
 void drawPolygon(const Polygon &polygon, const Color &polygonColor) {
     for (size_t i = 0; i < polygon.points.size(); i++) {
         if (i != polygon.points.size() - 1) {
@@ -251,11 +252,11 @@ void drawCircleInteractiveBoundaries(const Circle &circle, const Box &box) {
 
 // MARK: - DEMO
 int main() {
-    const int speed = 4;
-
+    // WINDOW SETTINGS
     InitWindow(screenWidth, screenHeight, "Collision Engine");
     SetTargetFPS(60);
 
+    // SHAPES
     Box redBox{200, 350, 200, 100};
     Circle circleBlack{600, 450, 40};
     Circle circlePurple{425, 225, 25};
@@ -263,27 +264,39 @@ int main() {
     Polygon triangle{{{0, 100}, {50, 100}, {25, 50}}};
     Ray2D ray{{450, 200}, {screenWidth, 200}};
     Projection rockProjection;
+
+    // POINTS
     Vector2 rockNormalEdgeSide2 = getNormal(rock.points[1], rock.points[2]);
 
-    while (!WindowShouldClose()) {
-        Color boxColor;
-        Color circleColor;
-        Color rockColor;
-        Color triangleColor;
+    // COLORS
+    Color boxColor;
+    Color circleColor;
+    Color rockColor;
+    Color triangleColor;
 
+    while (!WindowShouldClose()) {
+        // ACTIVATE CONTROLS
         moveCircle(circleBlack, speed);
         movePolygon(triangle, speed);
 
+        // GENERATE COLORS
         boxColor = circleBoxOverlap(circleBlack, redBox) ? YELLOW : RED;
         circleColor =
             circlesOverlap(circleBlack, circlePurple) ? BLACK : PURPLE;
         rockColor = circlePolygonOverlap(circleBlack, rock) ? PURPLE : BLACK;
         triangleColor = polygonsOverlap(triangle, rock) ? ORANGE : PURPLE;
 
+        // CALCULATE PROJECTION OVERLAPING
         rockProjection = projectPolygon(rock, rockNormalEdgeSide2);
 
+        // DRAWING
+
         BeginDrawing();
+        // START
+
         ClearBackground(WHITE);
+        // DRAW SHAPES
+
         DrawRectangle(redBox.x, redBox.y, redBox.width, redBox.height,
                       boxColor);
         DrawCircle(circlePurple.x, circlePurple.y, circlePurple.radius,
@@ -295,15 +308,20 @@ int main() {
         DrawLine(rock.points[1].x, rock.points[1].y,
                  rock.points[1].x + rockNormalEdgeSide2.x,
                  rock.points[1].y + rockNormalEdgeSide2.y, GREEN);
+
+        drawPolygon(rock, rockColor);
+        drawPolygon(triangle, triangleColor);
+        drawCircleInteractiveBoundaries(circleBlack, redBox);
+        
+        // DRAW TEXT
         DrawText(TextFormat("Minimum: %.0f", rockProjection.min), 10, 10, 20,
                  BLACK);
         DrawText(TextFormat("Maximum: %.0f", rockProjection.max), 10, 30, 20,
                  BLACK);
 
-        drawPolygon(rock, rockColor);
-        drawPolygon(triangle, triangleColor);
-        drawCircleInteractiveBoundaries(circleBlack, redBox);
 
+
+        // END
         EndDrawing();
     }
 
