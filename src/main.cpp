@@ -16,6 +16,18 @@ struct Ray2D {
     Vector2 start;
     Vector2 end;
 };
+//
+Vector2 getNormal(const Vector2 &firstPoint, const Vector2 &secondPoint) {
+    Vector2 edgeVector;
+    edgeVector.x = secondPoint.x - firstPoint.x;
+    edgeVector.y = secondPoint.y - firstPoint.y;
+
+    Vector2 normalEdge;
+    normalEdge.x = -edgeVector.y;
+    normalEdge.y = edgeVector.x;
+
+    return normalEdge;
+}
 // MARK: - Collision Detection
 bool circlesOverlap(const Circle &circleA, const Circle &circleB) {
     // Pythagoras Theorem
@@ -49,6 +61,7 @@ bool pointInPolygon(const Vector2 &point, const Polygon &polygon) {
     Vector2 secondPoint;
     float fraction;
     float crossX;
+
     for (size_t i = 0; i < polygon.points.size(); i++) {
         firstPoint = polygon.points[i];
         if (i != polygon.points.size() - 1) {
@@ -98,12 +111,15 @@ int main() {
     Circle circleBlack{600, 450, 40};
     Circle circlePurple{425, 225, 25};
     Polygon rock{{{500, 100}, {650, 90}, {700, 220}, {600, 320}, {480, 280}}};
+    Polygon triangle{{{0, 100}, {50, 100}, {25, 50}}};
     Ray2D ray{{450, 200}, {screenWidth, 200}};
+    Vector2 rockNormalEdgeSide2 = getNormal(rock.points[1], rock.points[2]);
 
     while (!WindowShouldClose()) {
         Color boxColor;
         Color circleColor;
         Color rockColor;
+        Color triangleColor;
 
         if (IsKeyDown(KEY_LEFT)) {
             circleBlack.x -= speed;
@@ -134,6 +150,7 @@ int main() {
         circleColor =
             circlesOverlap(circleBlack, circlePurple) ? BLACK : PURPLE;
         rockColor = circlePolygonOverlap(circleBlack, rock) ? PURPLE : BLACK;
+        triangleColor = PURPLE;
 
         BeginDrawing();
         ClearBackground(WHITE);
@@ -145,12 +162,25 @@ int main() {
                    circleColor);
         DrawCircleV(ray.start, 4, RED);
         DrawLineV(ray.start, ray.end, RED);
+        DrawLine(rock.points[1].x, rock.points[1].y,
+                 rock.points[1].x + rockNormalEdgeSide2.x,
+                 rock.points[1].y + rockNormalEdgeSide2.y, GREEN);
 
         for (size_t i = 0; i < rock.points.size(); i++) {
             if (i != rock.points.size() - 1) {
                 DrawLineV(rock.points[i], rock.points[i + 1], rockColor);
             } else {
                 DrawLineV(rock.points[i], rock.points[0], rockColor);
+            }
+        }
+
+        for (size_t i = 0; i < triangle.points.size(); i++) {
+            if (i != triangle.points.size() - 1) {
+                DrawLineV(triangle.points[i], triangle.points[i + 1],
+                          triangleColor);
+            } else {
+                DrawLineV(triangle.points[i], triangle.points[0],
+                          triangleColor);
             }
         }
 
