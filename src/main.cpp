@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cmath>
 #include <raylib.h>
 #include <vector>
@@ -16,6 +17,9 @@ struct Ray2D {
     Vector2 start;
     Vector2 end;
 };
+struct Projection {
+    float min, max;
+};
 //
 Vector2 getNormal(const Vector2 &firstPoint, const Vector2 &secondPoint) {
     Vector2 edgeVector;
@@ -27,6 +31,20 @@ Vector2 getNormal(const Vector2 &firstPoint, const Vector2 &secondPoint) {
     normalEdge.y = edgeVector.x;
 
     return normalEdge;
+}
+Projection projectPolygon(const Polygon &polygon, const Vector2 &axis) {
+    std::vector<float> pointsDotProduct;
+    Projection projection;
+    for (const auto &point : polygon.points) {
+        pointsDotProduct.push_back((point.x * axis.x) + (point.y * axis.y));
+    }
+    projection.min =
+        *std::min_element(pointsDotProduct.begin(), pointsDotProduct.end());
+
+    projection.max =
+        *std::max_element(pointsDotProduct.begin(), pointsDotProduct.end());
+
+    return projection;
 }
 // MARK: - Collision Detection
 bool circlesOverlap(const Circle &circleA, const Circle &circleB) {
@@ -113,6 +131,7 @@ int main() {
     Polygon rock{{{500, 100}, {650, 90}, {700, 220}, {600, 320}, {480, 280}}};
     Polygon triangle{{{0, 100}, {50, 100}, {25, 50}}};
     Ray2D ray{{450, 200}, {screenWidth, 200}};
+    Projection rockProjection;
     Vector2 rockNormalEdgeSide2 = getNormal(rock.points[1], rock.points[2]);
 
     while (!WindowShouldClose()) {
@@ -151,7 +170,9 @@ int main() {
             circlesOverlap(circleBlack, circlePurple) ? BLACK : PURPLE;
         rockColor = circlePolygonOverlap(circleBlack, rock) ? PURPLE : BLACK;
         triangleColor = PURPLE;
-
+        
+        rockProjection = projectPolygon(rock, rockNormalEdgeSide2);
+        
         BeginDrawing();
         ClearBackground(WHITE);
         DrawRectangle(redBox.x, redBox.y, redBox.width, redBox.height,
@@ -165,7 +186,9 @@ int main() {
         DrawLine(rock.points[1].x, rock.points[1].y,
                  rock.points[1].x + rockNormalEdgeSide2.x,
                  rock.points[1].y + rockNormalEdgeSide2.y, GREEN);
-
+        DrawText(TextFormat("Minimum: %.0f", rockProjection.min), 10, 10, 20, BLACK);
+        DrawText(TextFormat("Maximum: %.0f", rockProjection.max), 10, 30, 20, BLACK);
+        
         for (size_t i = 0; i < rock.points.size(); i++) {
             if (i != rock.points.size() - 1) {
                 DrawLineV(rock.points[i], rock.points[i + 1], rockColor);
