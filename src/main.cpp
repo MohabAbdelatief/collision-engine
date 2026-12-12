@@ -263,10 +263,6 @@ int main() {
     Polygon rock{{{500, 100}, {650, 90}, {700, 220}, {600, 320}, {480, 280}}};
     Polygon triangle{{{0, 100}, {50, 100}, {25, 50}}};
     Ray2D ray{{450, 200}, {screenWidth, 200}};
-    Projection rockProjection;
-
-    // POINTS
-    Vector2 rockNormalEdgeSide2 = getNormal(rock.points[1], rock.points[2]);
 
     // COLORS
     Color boxColor;
@@ -286,9 +282,6 @@ int main() {
         rockColor = circlePolygonOverlap(circleBlack, rock) ? PURPLE : BLACK;
         triangleColor = polygonsOverlap(triangle, rock) ? ORANGE : PURPLE;
 
-        // CALCULATE PROJECTION OVERLAPING
-        rockProjection = projectPolygon(rock, rockNormalEdgeSide2);
-
         // DRAWING
 
         BeginDrawing();
@@ -305,21 +298,10 @@ int main() {
                    circleColor);
         DrawCircleV(ray.start, 4, RED);
         DrawLineV(ray.start, ray.end, RED);
-        DrawLine(rock.points[1].x, rock.points[1].y,
-                 rock.points[1].x + rockNormalEdgeSide2.x,
-                 rock.points[1].y + rockNormalEdgeSide2.y, GREEN);
 
         drawPolygon(rock, rockColor);
         drawPolygon(triangle, triangleColor);
         drawCircleInteractiveBoundaries(circleBlack, redBox);
-        
-        // DRAW TEXT
-        DrawText(TextFormat("Minimum: %.0f", rockProjection.min), 10, 10, 20,
-                 BLACK);
-        DrawText(TextFormat("Maximum: %.0f", rockProjection.max), 10, 30, 20,
-                 BLACK);
-
-
 
         // END
         EndDrawing();
