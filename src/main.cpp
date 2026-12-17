@@ -1,16 +1,52 @@
 #include <algorithm>
+#include <cassert>
 #include <cmath>
+#include <iostream>
 #include <raylib.h>
+#include <string>
 #include <vector>
 
 // MARK: - SETTINGS
 const int screenWidth = 800;
 const int screenHeight = 600;
 const int speed = 4;
+const int cellSize = 100;
 
 // MARK: - SHAPES
 struct Circle {
-    int x, y, radius;
+    int x, y, radius, xVelocity, yVelocity;
+
+    static std::pair<int, int> getCellCordinates(Vector2 cellPosition) {
+        int validCellPositionX =
+            std::clamp(static_cast<int>(cellPosition.x / cellSize), 0,
+                       (screenWidth / cellSize) - 1);
+
+        int validCellPositionY =
+            std::clamp(static_cast<int>(cellPosition.y / cellSize), 0,
+                       (screenHeight / cellSize) - 1);
+
+        return {validCellPositionX, validCellPositionY};
+    }
+
+    std::vector<std::pair<int, int>> getOccupiedCells() const {
+        std::vector<std::pair<int, int>> occupiedCells;
+
+        std::pair<int, int> cellPosXYMin =
+            getCellCordinates({static_cast<float>(this->x - this->radius),
+                               static_cast<float>(this->y - this->radius)});
+
+        std::pair<int, int> cellPosXYMax =
+            getCellCordinates({static_cast<float>(this->x + this->radius),
+                               static_cast<float>(this->y + this->radius)});
+
+        for (int y = cellPosXYMin.second; y <= cellPosXYMax.second; y++) {
+            for (int x = cellPosXYMin.first; x <= cellPosXYMax.first; x++) {
+                occupiedCells.push_back({x, y});
+            }
+        }
+
+        return occupiedCells;
+    }
 };
 struct Box {
     int x, y, width, height;
@@ -25,6 +61,65 @@ struct Ray2D {
 struct Projection {
     float min, max;
 };
+struct Cell {
+    std::vector<int> circleIDs;
+};
+struct SpatialGrid {
+    int rows;
+    int cols;
+    std::vector<Cell> gridCells;
+
+    static SpatialGrid initializeSpatialGrid() {
+        SpatialGrid spatialGrid;
+        spatialGrid.cols = screenWidth / cellSize;
+        spatialGrid.rows = screenHeight / cellSize;
+        spatialGrid.gridCells.resize(spatialGrid.rows * spatialGrid.cols);
+        return spatialGrid;
+    }
+
+    int getCellIndex(int x, int y) const { return (y * this->cols) + x; }
+
+    void registerCircle(int circleID, const Circle &circle) {
+        const std::vector<std::pair<int, int>> occupiedCells{
+            circle.getOccupiedCells()};
+
+        for (const auto &occupiedCell : occupiedCells) {
+            const int cellIndex{
+                this->getCellIndex(occupiedCell.first, occupiedCell.second)};
+            this->gridCells[cellIndex].circleIDs.push_back(circleID);
+        }
+    }
+
+    void clearGrid() {
+        for (auto &cell : gridCells) {
+            cell.circleIDs.clear();
+        }
+    }
+
+    void rebuildGrid(const std::vector<Circle> &circles) {
+        clearGrid();
+        for (size_t i = 0; i < circles.size(); i++) {
+            registerCircle(static_cast<int>(i), circles[i]);
+        }
+    }
+
+    void drawCellOccupancy() const {
+        for (size_t i = 0; i < gridCells.size(); i++) {
+            size_t occupyCount{gridCells[i].circleIDs.size()};
+            std::string occupyCountSTR{std::to_string(occupyCount)};
+            const char *occupyCountCHR{occupyCountSTR.c_str()};
+            int padding{5};
+            int xCoordinate{static_cast<int>(i) % (this->cols)};
+            int yCoordinate{static_cast<int>(i) / (this->cols)};
+            int pixelX{xCoordinate * cellSize};
+            int pixelY{yCoordinate * cellSize};
+
+            DrawText(occupyCountCHR, pixelX + padding, pixelY + padding, 20,
+                     ORANGE);
+        }
+    }
+};
+
 // MARK: - SEPARATING AXIS THEOREM
 Vector2 getNormal(const Vector2 &firstPoint, const Vector2 &secondPoint) {
     Vector2 edgeVector;
@@ -229,6 +324,17 @@ void moveCircle(Circle &circle, const int speed) {
         }
     }
 }
+// MARK: - RENDER
+void drawSpatialGrid() {
+    // DRAW VERTICAL LINES
+    for (int i = 0; i < screenHeight; i += cellSize) {
+        DrawLine(0, i, screenWidth, i, GRAY);
+    }
+    // DRAW HORIZONTAL LINES
+    for (int j = 0; j < screenWidth; j += cellSize) {
+        DrawLine(j, 0, j, screenHeight, GRAY);
+    }
+}
 
 // MARK: - DRAW FUNCTIONS
 void drawPolygon(const Polygon &polygon, const Color &polygonColor) {
@@ -249,9 +355,60 @@ void drawCircleInteractiveBoundaries(const Circle &circle, const Box &box) {
         DrawCircle(dotX, dotY, 4, dotColor);
     }
 }
+void generateRandomCircles(std::vector<Circle> &circles, size_t amount) {
+    for (size_t i = 0; i < amount; i++) {
+        // PROPERTIES
+        const int radius = 15;
+        int randomPosX = GetRandomValue(radius, screenWidth - radius);
+        int randomPosY = GetRandomValue(radius, screenHeight - radius);
+        int randomVelocityX = GetRandomValue(-3, 3);
+        int randomVelocityY = GetRandomValue(-3, 3);
+
+        // NEW CIRCLE
+        Circle circle;
+        circle.radius = radius;
+        circle.x = randomPosX;
+        circle.y = randomPosY;
+        if (randomVelocityX == 0 && randomVelocityY == 0) {
+            randomVelocityX = 1;
+        }
+        circle.xVelocity = randomVelocityX;
+        circle.yVelocity = randomVelocityY;
+        // ADD CIRCLE TO VECTOR
+        circles.push_back(circle);
+    }
+}
+void drawGeneratedRandomCircles(const std::vector<Circle> &circles) {
+    for (const auto &circle : circles) {
+        DrawCircle(circle.x, circle.y, circle.radius, BLUE);
+    }
+}
+void updateCirclePositions(std::vector<Circle> &circles) {
+    for (auto &circle : circles) {
+        circle.x += circle.xVelocity;
+        circle.y += circle.yVelocity;
+
+        if (circle.x - circle.radius <= 0) {
+            circle.x = 0 + circle.radius;
+            circle.xVelocity = -circle.xVelocity;
+        } else if (circle.x + circle.radius >= screenWidth) {
+            circle.x = screenWidth - circle.radius;
+            circle.xVelocity = -circle.xVelocity;
+        }
+        if (circle.y + circle.radius >= screenHeight) {
+            circle.y = screenHeight - circle.radius;
+            circle.yVelocity = -circle.yVelocity;
+        } else if (circle.y - circle.radius <= 0) {
+            circle.y = 0 + circle.radius;
+            circle.yVelocity = -circle.yVelocity;
+        }
+    }
+}
 
 // MARK: - DEMO
 int main() {
+    SpatialGrid spatialGrid = SpatialGrid::initializeSpatialGrid();
+
     // WINDOW SETTINGS
     InitWindow(screenWidth, screenHeight, "Collision Engine");
     SetTargetFPS(60);
@@ -264,6 +421,9 @@ int main() {
     Polygon triangle{{{0, 100}, {50, 100}, {25, 50}}};
     Ray2D ray{{450, 200}, {screenWidth, 200}};
 
+    std::vector<Circle> randomCircles;
+    generateRandomCircles(randomCircles, 30);
+
     // COLORS
     Color boxColor;
     Color circleColor;
@@ -275,6 +435,9 @@ int main() {
         moveCircle(circleBlack, speed);
         movePolygon(triangle, speed);
 
+        // UPDATE
+        updateCirclePositions(randomCircles);
+        spatialGrid.rebuildGrid(randomCircles);
         // GENERATE COLORS
         boxColor = circleBoxOverlap(circleBlack, redBox) ? YELLOW : RED;
         circleColor =
@@ -290,18 +453,22 @@ int main() {
         ClearBackground(WHITE);
         // DRAW SHAPES
 
-        DrawRectangle(redBox.x, redBox.y, redBox.width, redBox.height,
-                      boxColor);
-        DrawCircle(circlePurple.x, circlePurple.y, circlePurple.radius,
-                   circleColor);
-        DrawCircle(circleBlack.x, circleBlack.y, circleBlack.radius,
-                   circleColor);
-        DrawCircleV(ray.start, 4, RED);
-        DrawLineV(ray.start, ray.end, RED);
+        //        DrawRectangle(redBox.x, redBox.y, redBox.width, redBox.height,
+        //                      boxColor);
+        //        DrawCircle(circlePurple.x, circlePurple.y,
+        //        circlePurple.radius,
+        //                   circleColor);
+        //        DrawCircle(circleBlack.x, circleBlack.y, circleBlack.radius,
+        //                   circleColor);
+        //        DrawCircleV(ray.start, 4, RED);
+        //        DrawLineV(ray.start, ray.end, RED);
 
-        drawPolygon(rock, rockColor);
-        drawPolygon(triangle, triangleColor);
-        drawCircleInteractiveBoundaries(circleBlack, redBox);
+        //        drawPolygon(rock, rockColor);
+        //        drawPolygon(triangle, triangleColor);
+        //        drawCircleInteractiveBoundaries(circleBlack, redBox);
+        drawGeneratedRandomCircles(randomCircles);
+        drawSpatialGrid();
+        spatialGrid.drawCellOccupancy();
 
         // END
         EndDrawing();
