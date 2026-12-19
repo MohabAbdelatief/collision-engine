@@ -3,6 +3,7 @@
 #include <cmath>
 #include <iostream>
 #include <raylib.h>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -63,6 +64,21 @@ struct Projection {
 };
 struct Cell {
     std::vector<int> circleIDs;
+
+    std::vector<std::pair<int, int>> getCandidatePairs() const {
+        std::vector<std::pair<int, int>> candidatePairs;
+        for (size_t i = 0; i < circleIDs.size(); i++) {
+            for (size_t j = i + 1; j < circleIDs.size(); j++) {
+                const int firstID{circleIDs[i]};
+                const int secondID{circleIDs[j]};
+                const int maxID{std::max(firstID, secondID)};
+                const int minID{std::min(firstID, secondID)};
+                candidatePairs.push_back({minID, maxID});
+            }
+        }
+
+        return candidatePairs;
+    }
 };
 struct SpatialGrid {
     int rows;
@@ -117,6 +133,18 @@ struct SpatialGrid {
             DrawText(occupyCountCHR, pixelX + padding, pixelY + padding, 20,
                      ORANGE);
         }
+    }
+
+    std::set<std::pair<int, int>> getAllCandidatePairs() const {
+        std::set<std::pair<int, int>> gridCandidatePairs;
+
+        for (const auto &cell : gridCells) {
+            std::vector<std::pair<int, int>> currentCellCandidatePairs;
+            currentCellCandidatePairs = cell.getCandidatePairs();
+            gridCandidatePairs.insert(currentCellCandidatePairs.begin(),
+                                      currentCellCandidatePairs.end());
+        }
+        return gridCandidatePairs;
     }
 };
 
@@ -407,6 +435,7 @@ void updateCirclePositions(std::vector<Circle> &circles) {
 
 // MARK: - DEMO
 int main() {
+    
     SpatialGrid spatialGrid = SpatialGrid::initializeSpatialGrid();
 
     // WINDOW SETTINGS
