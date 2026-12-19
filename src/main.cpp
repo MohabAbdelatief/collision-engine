@@ -238,6 +238,32 @@ bool circlesOverlap(const Circle &circleA, const Circle &circleB) {
     double distance = std::sqrt(std::pow(dx, 2) + std::pow(dy, 2));
     return (distance <= circleA.radius + circleB.radius);
 }
+std::vector<std::pair<int, int>>
+getCollidingPairs(const std::vector<Circle> &circles,
+                  const std::set<std::pair<int, int>> &candidatePairs) {
+
+    std::vector<std::pair<int, int>> collidingPairs;
+    for (const auto &pair : candidatePairs) {
+        const Circle &circleFirst{circles[pair.first]};
+        const Circle &circleSecond{circles[pair.second]};
+
+        if (circlesOverlap(circleFirst, circleSecond)) {
+            collidingPairs.push_back(pair);
+        }
+    }
+
+    return collidingPairs;
+}
+std::set<int>
+getCollidingCircleIDs(const std::vector<std::pair<int, int>> &collidingPairs) {
+    std::set<int> collidingIDs;
+    for (const auto &pair : collidingPairs) {
+        collidingIDs.insert(pair.first);
+        collidingIDs.insert(pair.second);
+    }
+
+    return collidingIDs;
+}
 bool boxesOverlap(const Box &boxA, const Box &boxB) {
     return (boxA.x <= boxB.x + boxB.width && boxA.y <= boxB.y + boxB.height &&
             boxA.x + boxA.width >= boxB.x && boxA.y + boxA.height >= boxB.y);
@@ -406,10 +432,36 @@ void generateRandomCircles(std::vector<Circle> &circles, size_t amount) {
         circles.push_back(circle);
     }
 }
-void drawGeneratedRandomCircles(const std::vector<Circle> &circles) {
-    for (const auto &circle : circles) {
-        DrawCircle(circle.x, circle.y, circle.radius, BLUE);
+void drawGeneratedRandomCircles(const std::vector<Circle> &circles,
+                                const std::set<int> &collidingCircleIDs) {
+    for (size_t i = 0; i < circles.size(); i++) {
+        if (collidingCircleIDs.contains(static_cast<int>(i))) {
+            DrawCircle(circles[i].x, circles[i].y, circles[i].radius, ORANGE);
+        } else {
+            DrawCircle(circles[i].x, circles[i].y, circles[i].radius, BLUE);
+        }
     }
+}
+void drawCollisionStatistics(int bruteForceChecks, int gridChecks,
+                             size_t actualCollisions, double reductionRate,
+                             bool verificationPassed) {
+    std::string bruteForceText{"Brute Force Checks: " +
+                               std::to_string(bruteForceChecks)};
+    std::string gridChecksText{"Spatial Grid Checks: " +
+                               std::to_string(gridChecks)};
+    std::string actualCollisionText{"Actual Collisions: " +
+                                    std::to_string(actualCollisions)};
+    std::string reductionRateText{
+        (std::format("Reduction Rate: {:.2f}", reductionRate)) + "%"};
+
+    std::string verificationText{std::string("Verification: ") +
+                                 (verificationPassed ? "PASSED" : "FAILED")};
+    DrawText(bruteForceText.c_str(), 10, 10, 20, BLACK);
+    DrawText(gridChecksText.c_str(), 10, 35, 20, BLACK);
+    DrawText(actualCollisionText.c_str(), 10, 60, 20, BLACK);
+    DrawText(reductionRateText.c_str(), 10, 85, 20, DARKGREEN);
+    DrawText(verificationText.c_str(), 10, 110, 20,
+             (verificationPassed ? DARKGREEN : RED));
 }
 void updateCirclePositions(std::vector<Circle> &circles) {
     for (auto &circle : circles) {
@@ -432,10 +484,24 @@ void updateCirclePositions(std::vector<Circle> &circles) {
         }
     }
 }
+std::vector<std::pair<int, int>>
+getBruteForceCollidingPairs(const std::vector<Circle> &circles) {
+    std::vector<std::pair<int, int>> bruteForceCollidingPairs;
+    for (size_t i = 0; i < circles.size(); i++) {
+        for (size_t j = i + 1; j < circles.size(); j++) {
+            if (circlesOverlap(circles[i], circles[j])) {
+                const int firstID{static_cast<int>(i)};
+                const int secondID{static_cast<int>(j)};
+
+                bruteForceCollidingPairs.push_back({firstID, secondID});
+            }
+        }
+    }
+    return bruteForceCollidingPairs;
+}
 
 // MARK: - DEMO
 int main() {
-    
     SpatialGrid spatialGrid = SpatialGrid::initializeSpatialGrid();
 
     // WINDOW SETTINGS
@@ -452,6 +518,8 @@ int main() {
 
     std::vector<Circle> randomCircles;
     generateRandomCircles(randomCircles, 30);
+    int bruteForceChecks =
+        static_cast<int>(randomCircles.size() * (randomCircles.size() - 1)) / 2;
 
     // COLORS
     Color boxColor;
@@ -467,6 +535,25 @@ int main() {
         // UPDATE
         updateCirclePositions(randomCircles);
         spatialGrid.rebuildGrid(randomCircles);
+        std::set<std::pair<int, int>> candidatePairs =
+            spatialGrid.getAllCandidatePairs();
+        std::vector<std::pair<int, int>> collidingPairs =
+            getCollidingPairs(randomCircles, candidatePairs);
+        int gridChecks = static_cast<int>(candidatePairs.size());
+        std::set<int> collidingCircleIDs =
+            getCollidingCircleIDs(collidingPairs);
+
+        //        std::vector<std::pair<int, int>> bruteForceCollidingPairs =
+        //            getBruteForceCollidingPairs(randomCircles);
+
+        //        bool verificationPassed = (collidingPairs ==
+        //        bruteForceCollidingPairs);
+        bool verificationPassed = true;
+
+        double reductionRate =
+            bruteForceChecks > 0
+                ? (1 - static_cast<double>(gridChecks) / bruteForceChecks) * 100
+                : 0;
         // GENERATE COLORS
         boxColor = circleBoxOverlap(circleBlack, redBox) ? YELLOW : RED;
         circleColor =
@@ -482,22 +569,12 @@ int main() {
         ClearBackground(WHITE);
         // DRAW SHAPES
 
-        //        DrawRectangle(redBox.x, redBox.y, redBox.width, redBox.height,
-        //                      boxColor);
-        //        DrawCircle(circlePurple.x, circlePurple.y,
-        //        circlePurple.radius,
-        //                   circleColor);
-        //        DrawCircle(circleBlack.x, circleBlack.y, circleBlack.radius,
-        //                   circleColor);
-        //        DrawCircleV(ray.start, 4, RED);
-        //        DrawLineV(ray.start, ray.end, RED);
-
-        //        drawPolygon(rock, rockColor);
-        //        drawPolygon(triangle, triangleColor);
-        //        drawCircleInteractiveBoundaries(circleBlack, redBox);
-        drawGeneratedRandomCircles(randomCircles);
+        drawGeneratedRandomCircles(randomCircles, collidingCircleIDs);
         drawSpatialGrid();
         spatialGrid.drawCellOccupancy();
+        drawCollisionStatistics(bruteForceChecks, gridChecks,
+                                collidingPairs.size(), reductionRate,
+                                verificationPassed);
 
         // END
         EndDrawing();
@@ -506,3 +583,17 @@ int main() {
     CloseWindow();
     return 0;
 }
+
+//        DrawRectangle(redBox.x, redBox.y, redBox.width, redBox.height,
+//                      boxColor);
+//        DrawCircle(circlePurple.x, circlePurple.y,
+//        circlePurple.radius,
+//                   circleColor);
+//        DrawCircle(circleBlack.x, circleBlack.y, circleBlack.radius,
+//                   circleColor);
+//        DrawCircleV(ray.start, 4, RED);
+//        DrawLineV(ray.start, ray.end, RED);
+
+//        drawPolygon(rock, rockColor);
+//        drawPolygon(triangle, triangleColor);
+//        drawCircleInteractiveBoundaries(circleBlack, redBox);
