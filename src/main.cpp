@@ -1,20 +1,13 @@
-#include <algorithm>
-#include <cassert>
-#include <cmath>
-#include <iostream>
-#include <raylib.h>
-#include <set>
-#include <string>
-#include <vector>
-#include "Config.hpp"
-#include "SpatialGrid.hpp"
-#include "Shapes.hpp"
 #include "Collision.hpp"
+#include "Config.hpp"
 #include "Controls.hpp"
 #include "Render.hpp"
+#include "Shapes.hpp"
 #include "Simulation.hpp"
-
-
+#include "SpatialGrid.hpp"
+#include <raylib.h>
+#include <set>
+#include <vector>
 
 // MARK: - DEMO
 int main() {
