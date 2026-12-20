@@ -19,28 +19,31 @@ int main() {
 
     std::vector<Circle> randomCircles;
     generateRandomCircles(randomCircles, 30);
+
     const int bruteForceChecks =
         static_cast<int>(randomCircles.size() * (randomCircles.size() - 1)) / 2;
 
     while (!WindowShouldClose()) {
-
         // UPDATE
         updateCirclePositions(randomCircles);
         spatialGrid.rebuildGrid(randomCircles);
+
         std::set<std::pair<int, int>> candidatePairs =
             spatialGrid.getAllCandidatePairs();
+
         std::vector<std::pair<int, int>> collidingPairs =
             getCollidingPairs(randomCircles, candidatePairs);
+
         int gridChecks = static_cast<int>(candidatePairs.size());
+
         std::set<int> collidingCircleIDs =
             getCollidingCircleIDs(collidingPairs);
 
-        //        std::vector<std::pair<int, int>> bruteForceCollidingPairs =
-        //            getBruteForceCollidingPairs(randomCircles);
+        std::vector<std::pair<int, int>> bruteForceCollidingPairs =
+            getBruteForceCollidingPairs(randomCircles);
 
-        //        bool verificationPassed = (collidingPairs ==
-        //        bruteForceCollidingPairs);
-        bool verificationPassed = true;
+        bool verificationPassed = (collidingPairs == bruteForceCollidingPairs);
+
 
         double reductionRate =
             bruteForceChecks > 0
