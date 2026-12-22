@@ -1,6 +1,10 @@
 #include "Collision.hpp"
 #include "Shapes.hpp"
+#include "SpatialGrid.hpp"
 #include <gtest/gtest.h>
+#include <set>
+#include <utility>
+#include <vector>
 
 TEST(CircleOverlapTest, OverlappingCirclesReturnTrue) {
     // Arrange: prepare the data
@@ -54,4 +58,27 @@ TEST(PointInBox, PointOnEdgeReturnsTrue) {
 
     bool result = pointInBox(pointOnEdge.x, pointOnEdge.y, firstBox);
     EXPECT_TRUE(result);
+}
+
+TEST(SpatialGridTest, GridPairsMatchBruteForcePairs) {
+    std::vector<Circle> circles{{150, 150, 30},
+                                {180, 150, 30},
+                                {390, 150, 20},
+                                {420, 150, 20},
+                                {650, 30, 30}};
+    SpatialGrid spatialGrid = SpatialGrid::initializeSpatialGrid();
+
+    spatialGrid.rebuildGrid(circles);
+
+    std::set<std::pair<int, int>> candidatePairs =
+        spatialGrid.getAllCandidatePairs();
+
+    std::vector<std::pair<int, int>> collidingPairs =
+        getCollidingPairs(circles, candidatePairs);
+
+    std::vector<std::pair<int, int>> bruteForceCollidingPairs =
+        getBruteForceCollidingPairs(circles);
+    
+    EXPECT_EQ(bruteForceCollidingPairs.size(), 2);
+    EXPECT_EQ(collidingPairs, bruteForceCollidingPairs);
 }
