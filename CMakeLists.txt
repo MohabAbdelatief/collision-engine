@@ -13,7 +13,7 @@ target_link_libraries(collision_tests PRIVATE raylib GTest::gtest_main)
 enable_testing()
 include(GoogleTest)
 gtest_discover_tests(collision_tests DISCOVERY_MODE PRE_TEST)
-add_executable(dodger src/DodgerMain.cpp src/Controls.cpp)
+add_executable(dodger src/DodgerMain.cpp src/Controls.cpp src/Collision.cpp)
 target_include_directories(dodger PRIVATE include)
 target_link_libraries(dodger PRIVATE raylib)
 
