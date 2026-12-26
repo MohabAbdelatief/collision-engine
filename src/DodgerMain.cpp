@@ -38,39 +38,34 @@ constexpr Color ENEMY_COLOR{251, 113, 133, 255};
 constexpr Color TEXT_COLOR{248, 250, 252, 255};
 constexpr Color HUD_PANEL_COLOR{30, 40, 59, 255};
 constexpr Color LABEL_COLOR{148, 163, 184, 255};
-// DIFFICULTY COLORS
-constexpr Color EASY_DIFFICULTY_COLOR{74, 222, 128, 255};
-constexpr Color MEDIUM_DIFFICULTY_COLOR{251, 191, 36, 255};
-constexpr Color HARD_DIFFICULTY_COLOR{251, 146, 60, 255};
-constexpr Color EXTREME_DIFFICULTY_COLOR{244, 63, 94, 255};
+
 // PLAYER GLOW COLORS
 const Color PLAYER_OUTER_GLOW = Fade(PLAYER_COLOR, 0.06f);
 const Color PLAYER_MIDDLE_GLOW = Fade(PLAYER_COLOR, 0.12f);
 const Color PLAYER_INNER_GLOW = Fade(PLAYER_COLOR, 0.24f);
 constexpr Color PLAYER_BODY_GLOW{165, 243, 252, 255};
+
 // ENEMY GLOW COLORS
 constexpr Color ENEMY_BODY_GLOW{253, 164, 175, 255};
 const Color ENEMY_OUTER_GLOW = Fade(ENEMY_COLOR, 0.08f);
 const Color ENEMY_INNER_GLOW = Fade(ENEMY_COLOR, 0.18f);
-
 
 // ATTRIBUTES
 constexpr int PLAYER_RADIUS = 25;
 constexpr int FPS = 60;
 constexpr int ENEMY_RADIUS = 10;
 
+struct Difficulty {
+    std::string name;
+    Color color;
+    float spawnInterval;
+    int fallingSpeed;
+};
 
-// DIFFICULTY
-constexpr float EASY_SPAWN_INTERVAL = 0.25f;
-constexpr float MEDIUM_SPAWN_INTERVAL = 0.20f;
-constexpr float HARD_SPAWN_INTERVAL = 0.12f;
-constexpr float EXTREME_SPAWN_INTERVAL = 0.08f;
-
-// FALLING SPEED
-constexpr int EASY_FALLING_SPEED = 5;
-constexpr int MEDIUM_FALLING_SPEED = 8;
-constexpr int HARD_FALLING_SPEED = 9;
-constexpr int EXTREME_FALLING_SPEED = 12;
+constexpr Difficulty easy{"Easy", {74, 222, 128, 255}, 0.25f, 5};
+constexpr Difficulty medium{"Medium", {251, 191, 36, 255}, 0.20f, 8};
+constexpr Difficulty hard{"Hard", {251, 146, 60, 255}, 0.12f, 9};
+constexpr Difficulty extreme{"Extreme", {244, 63, 94, 255}, 0.08f, 12};
 
 struct Enemy {
     Circle body;
@@ -99,7 +94,6 @@ int main() {
     const int SCORE_LABEL_WIDTH{MeasureText("SCORE", LABEL_FONT_SIZE)};
     const int SCORE_LABEL_X{screenWidth - HUD_MARGIN - HUD_PADDING - SCORE_LABEL_WIDTH};
 
-
     Circle player{screenWidth / 2, screenHeight / 2, PLAYER_RADIUS};
     std::vector<Enemy> enemies;
     std::vector<Particle> particles;
@@ -118,13 +112,10 @@ int main() {
     float survivalTimer = 0.0f;
 
     // DIFFICULTY MANGEMENT
-    float currentSpawnInterval = EASY_SPAWN_INTERVAL;
-    int currentFallingSpeed = EASY_FALLING_SPEED;
     float particleSpeedMultiplier = 1.0f;
+    Difficulty currentLevel = easy;
 
     int score = 0;
-    std::string currentDifficulty = "Easy";
-    Color currentDifficultyColor = EASY_DIFFICULTY_COLOR;
     GameState currentGameState{GameState::Starting};
     while (!WindowShouldClose()) {
         // GAME START
@@ -149,35 +140,21 @@ int main() {
             score = static_cast<int>(survivalTimer * 10);
 
             // DIFFICULTY PICKER
+
             if (survivalTimer >= 0 && survivalTimer < 30) {
-                currentDifficulty = "Easy";
-                currentSpawnInterval = EASY_SPAWN_INTERVAL;
-                currentFallingSpeed = EASY_FALLING_SPEED;
-                currentDifficultyColor = EASY_DIFFICULTY_COLOR;
-                particleSpeedMultiplier = 1.0f;
+                currentLevel = easy;
             } else if (survivalTimer >= 30 && survivalTimer < 90) {
-                currentDifficulty = "Medium";
-                currentSpawnInterval = MEDIUM_SPAWN_INTERVAL;
-                currentFallingSpeed = MEDIUM_FALLING_SPEED;
-                currentDifficultyColor = MEDIUM_DIFFICULTY_COLOR;
-                particleSpeedMultiplier = static_cast<float>(currentFallingSpeed) / EASY_FALLING_SPEED;
+                currentLevel = medium;
             } else if (survivalTimer >= 90 && survivalTimer < 180) {
-                currentDifficulty = "Hard";
-                currentSpawnInterval = HARD_SPAWN_INTERVAL;
-                currentFallingSpeed = HARD_FALLING_SPEED;
-                currentDifficultyColor = HARD_DIFFICULTY_COLOR;
-                particleSpeedMultiplier = static_cast<float>(currentFallingSpeed) / EASY_FALLING_SPEED;
+                currentLevel = hard;
             } else if (survivalTimer >= 180) {
-                currentDifficulty = "Extreme";
-                currentSpawnInterval = EXTREME_SPAWN_INTERVAL;
-                currentFallingSpeed = EXTREME_FALLING_SPEED;
-                currentDifficultyColor = EXTREME_DIFFICULTY_COLOR;
-                particleSpeedMultiplier = static_cast<float>(currentFallingSpeed) / EASY_FALLING_SPEED;
+                currentLevel = extreme;
             }
+            particleSpeedMultiplier = static_cast<float>(currentLevel.fallingSpeed) / easy.fallingSpeed;
 
             // ENEMY SPAWNER
-            if (spawnTimer >= currentSpawnInterval) {
-                Enemy enemy = Enemy::create(currentFallingSpeed);
+            if (spawnTimer >= currentLevel.spawnInterval) {
+                Enemy enemy = Enemy::create(currentLevel.fallingSpeed);
                 enemies.push_back(enemy);
                 spawnTimer = 0.0f;
             }
@@ -267,7 +244,7 @@ int main() {
             DrawRectangleRounded(GAME_STATS, 0.2f, 12, HUD_PANEL_COLOR);
             /// DIFFICULTY
             DrawText("DIFFICULTY", 40, 35, LABEL_FONT_SIZE, LABEL_COLOR);
-            DrawText(currentDifficulty.c_str(), 40, 65, TEXT_FONT_SIZE, currentDifficultyColor);
+            DrawText(currentLevel.name.c_str(), 40, 65, TEXT_FONT_SIZE, currentLevel.color);
             /// TIME
             DrawText("TIME", TIME_TEXT_X, 35, LABEL_FONT_SIZE, LABEL_COLOR);
             DrawText(timerText, timerTextX, 65, TEXT_FONT_SIZE, TEXT_COLOR);
