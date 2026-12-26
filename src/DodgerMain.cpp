@@ -4,6 +4,7 @@
 #include "Controls.hpp"
 #include <vector>
 #include "Collision.hpp"
+#include <string>
 
 struct Particle {
     float x;
@@ -57,15 +58,13 @@ const Color ENEMY_INNER_GLOW = Fade(ENEMY_COLOR, 0.18f);
 constexpr int PLAYER_RADIUS = 25;
 constexpr int FPS = 60;
 constexpr int ENEMY_RADIUS = 10;
-constexpr int ENEMY_FALL_SPEED = 2;
-constexpr float SPAWN_INTERVAL = 1.0f;
+
 
 // DIFFICULTY
 constexpr float EASY_SPAWN_INTERVAL = 0.25f;
 constexpr float MEDIUM_SPAWN_INTERVAL = 0.20f;
 constexpr float HARD_SPAWN_INTERVAL = 0.12f;
 constexpr float EXTREME_SPAWN_INTERVAL = 0.08f;
-float particleSpeedMultiplier = 1.0f;
 
 // FALLING SPEED
 constexpr int EASY_FALLING_SPEED = 5;
@@ -121,6 +120,7 @@ int main() {
     // DIFFICULTY MANGEMENT
     float currentSpawnInterval = EASY_SPAWN_INTERVAL;
     int currentFallingSpeed = EASY_FALLING_SPEED;
+    float particleSpeedMultiplier = 1.0f;
 
     int score = 0;
     std::string currentDifficulty = "Easy";
@@ -228,11 +228,11 @@ int main() {
         // BACKGROUND
         DrawCircleGradient({screenWidth / 2, screenHeight / 2}, 300, Fade(PLAYER_COLOR, 0.12f),
                            Fade(PLAYER_COLOR, 0.0f));
-        // HORIZONTAL LINES
+        // VERTICAL LINES
         for (size_t i = 0; i < screenWidth; i += 40) {
             DrawLine(i, 0, i, screenHeight, Fade(PLAYER_COLOR, 0.08f));
         }
-        // VERTICAL LINES
+        // HORIZONTAL LINES
         for (size_t i = 0; i < screenHeight; i += 40) {
             DrawLine(0, i, screenWidth, i, Fade(PLAYER_COLOR, 0.08f));
         }
