@@ -82,6 +82,16 @@ struct Enemy {
     }
 };
 
+struct Game {
+    Circle player{screenWidth / 2, screenHeight / 2, PLAYER_RADIUS};
+    std::vector<Enemy> enemies;
+    float spawnTimer = 0.0f;
+    float survivalTimer = 0.0f;
+    Difficulty currentLevel = easy;
+    int score = 0;
+    GameState currentGameState{GameState::Starting};
+};
+
 
 int main() {
     InitWindow(screenWidth, screenHeight, "Dodger");
@@ -94,8 +104,7 @@ int main() {
     const int SCORE_LABEL_WIDTH{MeasureText("SCORE", LABEL_FONT_SIZE)};
     const int SCORE_LABEL_X{screenWidth - HUD_MARGIN - HUD_PADDING - SCORE_LABEL_WIDTH};
 
-    Circle player{screenWidth / 2, screenHeight / 2, PLAYER_RADIUS};
-    std::vector<Enemy> enemies;
+    Game game;
     std::vector<Particle> particles;
 
     for (size_t i = 0; i < 40; i++) {
@@ -107,87 +116,75 @@ int main() {
         particles.push_back(particle);
     }
 
-    // TIMERS
-    float spawnTimer = 0.0f;
-    float survivalTimer = 0.0f;
-
     // DIFFICULTY MANGEMENT
     float particleSpeedMultiplier = 1.0f;
-    Difficulty currentLevel = easy;
 
-    int score = 0;
-    GameState currentGameState{GameState::Starting};
     while (!WindowShouldClose()) {
         // GAME START
-        if (currentGameState == GameState::Starting && IsKeyPressed(KEY_ENTER)) {
-            currentGameState = GameState::Playing;
+        if (game.currentGameState == GameState::Starting && IsKeyPressed(KEY_ENTER)) {
+            game.currentGameState = GameState::Playing;
         }
         // GAME RESET
-        if (currentGameState == GameState::GameOver && IsKeyPressed(KEY_R)) {
-            currentGameState = GameState::Playing;
-            enemies.clear();
-            player.x = screenWidth / 2;
-            player.y = screenHeight / 2;
-            spawnTimer = 0;
-            survivalTimer = 0;
-            score = 0;
+        if (game.currentGameState == GameState::GameOver && IsKeyPressed(KEY_R)) {
+            game = Game{};
+            game.currentGameState = GameState::Playing;
         }
 
         // GAME IS ACTIVE
-        if (currentGameState == GameState::Playing) {
-            spawnTimer += GetFrameTime();
-            survivalTimer += GetFrameTime();
-            score = static_cast<int>(survivalTimer * 10);
+        if (game.currentGameState == GameState::Playing) {
+            game.spawnTimer += GetFrameTime();
+            game.survivalTimer += GetFrameTime();
+            game.score = static_cast<int>(game.survivalTimer * 10);
 
             // DIFFICULTY PICKER
 
-            if (survivalTimer >= 0 && survivalTimer < 30) {
-                currentLevel = easy;
-            } else if (survivalTimer >= 30 && survivalTimer < 90) {
-                currentLevel = medium;
-            } else if (survivalTimer >= 90 && survivalTimer < 180) {
-                currentLevel = hard;
-            } else if (survivalTimer >= 180) {
-                currentLevel = extreme;
+            if (game.survivalTimer >= 0 && game.survivalTimer < 30) {
+                game.currentLevel = easy;
+            } else if (game.survivalTimer >= 30 && game.survivalTimer < 90) {
+                game.currentLevel = medium;
+            } else if (game.survivalTimer >= 90 && game.survivalTimer < 180) {
+                game.currentLevel = hard;
+            } else if (game.survivalTimer >= 180) {
+                game.currentLevel = extreme;
             }
-            particleSpeedMultiplier = static_cast<float>(currentLevel.fallingSpeed) / easy.fallingSpeed;
+            particleSpeedMultiplier = static_cast<float>(game.currentLevel.fallingSpeed) / easy.fallingSpeed;
 
             // ENEMY SPAWNER
-            if (spawnTimer >= currentLevel.spawnInterval) {
-                Enemy enemy = Enemy::create(currentLevel.fallingSpeed);
-                enemies.push_back(enemy);
-                spawnTimer = 0.0f;
+            if (game.spawnTimer >= game.currentLevel.spawnInterval) {
+                Enemy enemy = Enemy::create(game.currentLevel.fallingSpeed);
+                game.enemies.push_back(enemy);
+                game.spawnTimer = 0.0f;
             }
 
             // CONTROLS
-            moveCircle(player, speed);
+            moveCircle(game.player, speed);
 
             // ENEMY FALL
-            for (auto &enemy: enemies) {
+            for (auto &enemy: game.enemies) {
                 enemy.body.y += enemy.fallSpeed;
             }
 
             // DELETE ENEMIES
-            std::erase_if(enemies, [](const Enemy &enemy) {
+            std::erase_if(game.enemies, [](const Enemy &enemy) {
                 return enemy.isOffScreen();
             });
         }
 
         // CHECK COLLISION BETWEEN PLAYER & ENEMY
         bool isPlayerHit = false;
-        for (const auto &enemy: enemies) {
-            if (circlesOverlap(enemy.body, player)) {
+        for (const auto &enemy: game.enemies) {
+            if (circlesOverlap(enemy.body, game.player)) {
                 isPlayerHit = true;
-                currentGameState = GameState::GameOver;
+                game.currentGameState = GameState::GameOver;
             }
         }
 
         // HUD
-        const char *timerText = TextFormat("%.1fs", survivalTimer);
+        const char *timerText = TextFormat("%.1fs", game.survivalTimer);
         const int timerTextWidth = MeasureText(timerText, TEXT_FONT_SIZE);
         const int timerTextX = (screenWidth / 2 - timerTextWidth / 2);
 
-        const char *scoreText = TextFormat("%d", score);
+        const char *scoreText = TextFormat("%d", game.score);
         const int scoreTextWidth = MeasureText(scoreText, TEXT_FONT_SIZE);
         const int scoreTextX = (screenWidth - HUD_MARGIN - HUD_PADDING - scoreTextWidth);
 
@@ -218,15 +215,16 @@ int main() {
             DrawCircle(particle.x, particle.y, particle.radius, Fade(PLAYER_COLOR, 0.3f));
         }
 
-        if (currentGameState != GameState::Starting) {
+        if (game.currentGameState != GameState::Starting) {
             // DRAW PLAYER
-            DrawCircle(player.x, player.y, static_cast<float>(player.radius + 15), PLAYER_OUTER_GLOW);
-            DrawCircle(player.x, player.y, static_cast<float>(player.radius + 10), PLAYER_MIDDLE_GLOW);
-            DrawCircle(player.x, player.y, static_cast<float>(player.radius + 5), PLAYER_INNER_GLOW);
-            DrawCircle(player.x, player.y, static_cast<float>(player.radius), isPlayerHit ? RED : PLAYER_COLOR);
-            DrawCircle(player.x, player.y, 18, isPlayerHit ? RED : PLAYER_BODY_GLOW);
+            DrawCircle(game.player.x, game.player.y, static_cast<float>(game.player.radius + 15), PLAYER_OUTER_GLOW);
+            DrawCircle(game.player.x, game.player.y, static_cast<float>(game.player.radius + 10), PLAYER_MIDDLE_GLOW);
+            DrawCircle(game.player.x, game.player.y, static_cast<float>(game.player.radius + 5), PLAYER_INNER_GLOW);
+            DrawCircle(game.player.x, game.player.y, static_cast<float>(game.player.radius),
+                       isPlayerHit ? RED : PLAYER_COLOR);
+            DrawCircle(game.player.x, game.player.y, 18, isPlayerHit ? RED : PLAYER_BODY_GLOW);
 
-            for (const auto &enemy: enemies) {
+            for (const auto &enemy: game.enemies) {
                 // DRAW ENEMY
                 const int trailLength{enemy.fallSpeed * 5};
                 const int trailWidth{10};
@@ -244,7 +242,7 @@ int main() {
             DrawRectangleRounded(GAME_STATS, 0.2f, 12, HUD_PANEL_COLOR);
             /// DIFFICULTY
             DrawText("DIFFICULTY", 40, 35, LABEL_FONT_SIZE, LABEL_COLOR);
-            DrawText(currentLevel.name.c_str(), 40, 65, TEXT_FONT_SIZE, currentLevel.color);
+            DrawText(game.currentLevel.name.c_str(), 40, 65, TEXT_FONT_SIZE, game.currentLevel.color);
             /// TIME
             DrawText("TIME", TIME_TEXT_X, 35, LABEL_FONT_SIZE, LABEL_COLOR);
             DrawText(timerText, timerTextX, 65, TEXT_FONT_SIZE, TEXT_COLOR);
@@ -252,7 +250,7 @@ int main() {
             DrawText("SCORE", SCORE_LABEL_X, 35, LABEL_FONT_SIZE, LABEL_COLOR);
             DrawText(scoreText, scoreTextX, 65, TEXT_FONT_SIZE, PLAYER_COLOR);
 
-            if (currentGameState == GameState::GameOver) {
+            if (game.currentGameState == GameState::GameOver) {
                 const int gameOvertextWidth = MeasureText("GAME OVER", 40);
                 const int gameOvertextX = ((GAMEOVER_PANEL_WIDTH - gameOvertextWidth) / 2) + GAMEOVER_PANEL_X;
                 const int gameOvertextY = (GAMEOVER_PANEL_Y + 30);
@@ -265,7 +263,7 @@ int main() {
                 const int finalScoreLabelY = (GAMEOVER_PANEL_Y + 85);
                 const int finalScoreLabelX = ((GAMEOVER_PANEL_WIDTH - finalScoreLabelWidth) / 2) + GAMEOVER_PANEL_X;
 
-                const char *survivedTimeText = TextFormat("Survived %.1f seconds", survivalTimer);
+                const char *survivedTimeText = TextFormat("Survived %.1f seconds", game.survivalTimer);
                 const int survivedTimeTextWidth = MeasureText(survivedTimeText, 20);
                 const int survivedTimeTextX = (GAMEOVER_PANEL_WIDTH - survivedTimeTextWidth) / 2 + GAMEOVER_PANEL_X;
                 const int survivedTimeTextY = (GAMEOVER_PANEL_Y + 190);
