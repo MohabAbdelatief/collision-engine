@@ -67,6 +67,18 @@ constexpr Difficulty medium{"Medium", {251, 191, 36, 255}, 0.20f, 8};
 constexpr Difficulty hard{"Hard", {251, 146, 60, 255}, 0.12f, 9};
 constexpr Difficulty extreme{"Extreme", {244, 63, 94, 255}, 0.08f, 12};
 
+Difficulty getDifficulty(float survivalTimer) {
+    if (survivalTimer >= 0 && survivalTimer < 30) {
+        return easy;
+    } else if (survivalTimer >= 30 && survivalTimer < 90) {
+        return medium;
+    } else if (survivalTimer >= 90 && survivalTimer < 180) {
+        return hard;
+    } else {
+        return extreme;
+    }
+}
+
 struct Enemy {
     Circle body;
     int fallSpeed;
@@ -91,6 +103,59 @@ struct Game {
     int score = 0;
     GameState currentGameState{GameState::Starting};
 };
+
+void spawnEnemies(Game &game) {
+    if (game.spawnTimer >= game.currentLevel.spawnInterval) {
+        Enemy enemy = Enemy::create(game.currentLevel.fallingSpeed);
+        game.enemies.push_back(enemy);
+        game.spawnTimer = 0.0f;
+    }
+}
+
+void updateEnemies(std::vector<Enemy> &enemies) {
+    for (auto &enemy: enemies) {
+        enemy.body.y += enemy.fallSpeed;
+    }
+
+    // DELETE ENEMIES
+    std::erase_if(enemies, [](const Enemy &enemy) {
+        return enemy.isOffScreen();
+    });
+}
+
+bool checkPlayerHit(const Circle &player, const std::vector<Enemy> &enemies) {
+    for (const auto &enemy: enemies) {
+        if (circlesOverlap(enemy.body, player)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+std::vector<Particle> createParticles() {
+    std::vector<Particle> particles;
+
+    for (size_t i = 0; i < 40; i++) {
+        Particle particle;
+        particle.x = GetRandomValue(0, screenWidth);
+        particle.y = GetRandomValue(0, screenHeight);
+        particle.radius = GetRandomValue(1, 3);
+        particle.speed = GetRandomValue(10, 30);
+        particles.push_back(particle);
+    }
+
+    return particles;
+}
+
+void moveParticles(std::vector<Particle> &particles, float particleSpeedMultiplier) {
+    for (auto &particle: particles) {
+        particle.y -= particle.speed * particleSpeedMultiplier * GetFrameTime();
+        if (particle.y + particle.radius < 0) {
+            particle.x = GetRandomValue(0, screenWidth - particle.radius);
+            particle.y = screenHeight + particle.radius;
+        }
+    }
+}
 
 void drawCenteredText(const char *text, int y, int fontSize, Color color) {
     int x = screenWidth / 2 - MeasureText(text, fontSize) / 2;
@@ -200,16 +265,7 @@ int main() {
 
 
     Game game;
-    std::vector<Particle> particles;
-
-    for (size_t i = 0; i < 40; i++) {
-        Particle particle;
-        particle.x = GetRandomValue(0, screenWidth);
-        particle.y = GetRandomValue(0, screenHeight);
-        particle.radius = GetRandomValue(1, 3);
-        particle.speed = GetRandomValue(10, 30);
-        particles.push_back(particle);
-    }
+    std::vector<Particle> particles{createParticles()};
 
     // PARTICLE SPEED
     float particleSpeedMultiplier = 1.0f;
@@ -232,57 +288,29 @@ int main() {
             game.score = static_cast<int>(game.survivalTimer * 10);
 
             // DIFFICULTY PICKER
+            game.currentLevel = getDifficulty(game.survivalTimer);
 
-            if (game.survivalTimer >= 0 && game.survivalTimer < 30) {
-                game.currentLevel = easy;
-            } else if (game.survivalTimer >= 30 && game.survivalTimer < 90) {
-                game.currentLevel = medium;
-            } else if (game.survivalTimer >= 90 && game.survivalTimer < 180) {
-                game.currentLevel = hard;
-            } else if (game.survivalTimer >= 180) {
-                game.currentLevel = extreme;
-            }
             particleSpeedMultiplier = static_cast<float>(game.currentLevel.fallingSpeed) / easy.fallingSpeed;
 
             // ENEMY SPAWNER
-            if (game.spawnTimer >= game.currentLevel.spawnInterval) {
-                Enemy enemy = Enemy::create(game.currentLevel.fallingSpeed);
-                game.enemies.push_back(enemy);
-                game.spawnTimer = 0.0f;
-            }
+            spawnEnemies(game);
 
             // CONTROLS
             moveCircle(game.player, speed);
 
             // ENEMY FALL
-            for (auto &enemy: game.enemies) {
-                enemy.body.y += enemy.fallSpeed;
-            }
-
-            // DELETE ENEMIES
-            std::erase_if(game.enemies, [](const Enemy &enemy) {
-                return enemy.isOffScreen();
-            });
+            updateEnemies(game.enemies);
         }
 
         // CHECK COLLISION BETWEEN PLAYER & ENEMY
-        bool isPlayerHit = false;
-        for (const auto &enemy: game.enemies) {
-            if (circlesOverlap(enemy.body, game.player)) {
-                isPlayerHit = true;
-                game.currentGameState = GameState::GameOver;
-            }
+        bool isPlayerHit = checkPlayerHit(game.player, game.enemies);
+        if (isPlayerHit) {
+            game.currentGameState = GameState::GameOver;
         }
-
 
         // MOVE PARTICLES IN THE BACKGROUND
-        for (auto &particle: particles) {
-            particle.y -= particle.speed * particleSpeedMultiplier * GetFrameTime();
-            if (particle.y + particle.radius < 0) {
-                particle.x = GetRandomValue(0, screenWidth - particle.radius);
-                particle.y = screenHeight + particle.radius;
-            }
-        }
+        moveParticles(particles, particleSpeedMultiplier);
+
         BeginDrawing();
 
         ClearBackground(BACKGROUND_COLOR);
