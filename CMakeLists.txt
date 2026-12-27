@@ -16,4 +16,8 @@ gtest_discover_tests(collision_tests DISCOVERY_MODE PRE_TEST)
 add_executable(dodger src/DodgerMain.cpp src/DodgerGame.cpp src/DodgerRender.cpp src/Controls.cpp src/Collision.cpp)
 target_include_directories(dodger PRIVATE include)
 target_link_libraries(dodger PRIVATE raylib)
+add_executable(dodger_tests tests/DodgerTests.cpp src/DodgerGame.cpp src/Collision.cpp)
+target_include_directories(dodger_tests PRIVATE include)
+target_link_libraries(dodger_tests PRIVATE raylib GTest::gtest_main)
+gtest_discover_tests(dodger_tests DISCOVERY_MODE PRE_TEST)
 
