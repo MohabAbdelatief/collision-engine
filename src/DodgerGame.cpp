@@ -2,7 +2,7 @@
 #include "Collision.hpp"
 
 Difficulty getDifficulty(float survivalTimer) {
-    if (survivalTimer >= 0 && survivalTimer < 30) {
+    if (survivalTimer < 30) {
         return easy;
     } else if (survivalTimer >= 30 && survivalTimer < 90) {
         return medium;
@@ -64,5 +64,11 @@ void moveParticles(std::vector<Particle> &particles, float particleSpeedMultipli
             particle.x = GetRandomValue(0, screenWidth - particle.radius);
             particle.y = screenHeight + particle.radius;
         }
+    }
+}
+
+void keepPlayerBelowHUD(Circle &player) {
+    if (player.y - player.radius <= PLAY_AREA_TOP) {
+        player.y = PLAY_AREA_TOP + player.radius;
     }
 }

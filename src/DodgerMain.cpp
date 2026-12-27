@@ -45,6 +45,7 @@ int main() {
 
             // CONTROLS
             moveCircle(game.player, speed);
+            keepPlayerBelowHUD(game.player);
 
             // ENEMY FALL
             updateEnemies(game.enemies);

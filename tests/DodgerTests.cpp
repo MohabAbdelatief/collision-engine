@@ -30,3 +30,8 @@ TEST(getDifficulty, IsExtremeAtThreeMinutes) {
     Difficulty difficulty = getDifficulty(180.0f);
     EXPECT_EQ(difficulty.name, "Extreme");
 }
+
+TEST(getDifficulty, IsEasyForNegativeTime) {
+    Difficulty difficulty = getDifficulty(-180.0f);
+    EXPECT_EQ(difficulty.name, "Easy");
+}

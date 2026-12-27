@@ -19,6 +19,7 @@ enum class GameState {
 
 constexpr int ENEMY_RADIUS = 10;
 constexpr int PLAYER_RADIUS = 25;
+constexpr int PLAY_AREA_TOP = 120;
 
 struct Difficulty {
     std::string name;
@@ -68,3 +69,5 @@ bool checkPlayerHit(const Circle &player, const std::vector<Enemy> &enemies);
 std::vector<Particle> createParticles();
 
 void moveParticles(std::vector<Particle> &particles, float particleSpeedMultiplier);
+
+void keepPlayerBelowHUD(Circle &player);
