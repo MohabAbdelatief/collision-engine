@@ -11,6 +11,9 @@ Dodge the falling enemies for as long as you can. The game gets harder at 30, 90
 **Controls:** arrow keys to move, Enter to start, R to restart.
 
 ## Collision engine
+![Spatial grid demo with 30 moving circles](docs/engine.gif)
+
+The demo compares the grid with checking every pair, live on screen. Run it with `./build/collision_engine`.
 
 - Circle, box and polygon collision (polygons use the Separating Axis Theorem)
 - Point-in-polygon check with ray casting
