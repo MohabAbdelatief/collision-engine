@@ -61,24 +61,33 @@ TEST(PointInBox, PointOnEdgeReturnsTrue) {
 }
 
 TEST(SpatialGridTest, GridPairsMatchBruteForcePairs) {
-    std::vector<Circle> circles{{150, 150, 30},
-                                {180, 150, 30},
-                                {390, 150, 20},
-                                {420, 150, 20},
-                                {650, 30, 30}};
+    std::vector<Circle> circles{
+        {150, 150, 30},
+        {180, 150, 30},
+        {390, 150, 20},
+        {420, 150, 20},
+        {650, 30, 30}
+    };
     SpatialGrid spatialGrid = SpatialGrid::initializeSpatialGrid();
 
     spatialGrid.rebuildGrid(circles);
 
-    std::set<std::pair<int, int>> candidatePairs =
-        spatialGrid.getAllCandidatePairs();
+    std::set<std::pair<int, int> > candidatePairs =
+            spatialGrid.getAllCandidatePairs();
 
-    std::vector<std::pair<int, int>> collidingPairs =
-        getCollidingPairs(circles, candidatePairs);
+    std::vector<std::pair<int, int> > collidingPairs =
+            getCollidingPairs(circles, candidatePairs);
 
-    std::vector<std::pair<int, int>> bruteForceCollidingPairs =
-        getBruteForceCollidingPairs(circles);
-    
+    std::vector<std::pair<int, int> > bruteForceCollidingPairs =
+            getBruteForceCollidingPairs(circles);
+
     EXPECT_EQ(bruteForceCollidingPairs.size(), 2);
     EXPECT_EQ(collidingPairs, bruteForceCollidingPairs);
+}
+
+TEST(IsInsideAtCornerHeight, pointInPolygon) {
+    const Polygon diamond{{{100, 0}, {200, 100}, {100, 200}, {0, 100}}};
+    Vector2 pointsInPolygon{100, 100};
+    bool result = pointInPolygon(pointsInPolygon, diamond);
+    EXPECT_TRUE(result);
 }

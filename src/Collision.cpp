@@ -161,8 +161,8 @@ bool pointInPolygon(const Vector2 &point, const Polygon &polygon) {
             secondPoint = polygon.points[0];
         }
 
-        if ((point.y >= firstPoint.y && point.y <= secondPoint.y) ||
-            (point.y <= firstPoint.y && point.y >= secondPoint.y)) {
+        if ((point.y >= firstPoint.y && point.y < secondPoint.y) ||
+            (point.y < firstPoint.y && point.y >= secondPoint.y)) {
             fraction =
                 (point.y - firstPoint.y) / (secondPoint.y - firstPoint.y);
             crossX = firstPoint.x + (fraction * (secondPoint.x - firstPoint.x));
