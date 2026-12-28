@@ -85,7 +85,7 @@ TEST(SpatialGridTest, GridPairsMatchBruteForcePairs) {
     EXPECT_EQ(collidingPairs, bruteForceCollidingPairs);
 }
 
-TEST(IsInsideAtCornerHeight, pointInPolygon) {
+TEST(pointInPolygon, IsInsideAtCornerHeight) {
     const Polygon diamond{{{100, 0}, {200, 100}, {100, 200}, {0, 100}}};
     Vector2 pointsInPolygon{100, 100};
     bool result = pointInPolygon(pointsInPolygon, diamond);
