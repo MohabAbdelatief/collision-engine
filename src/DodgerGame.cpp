@@ -18,7 +18,7 @@ void spawnEnemies(Game &game) {
     if (game.spawnTimer >= game.currentLevel.spawnInterval) {
         Enemy enemy = Enemy::create(game.currentLevel.fallingSpeed);
         game.enemies.push_back(enemy);
-        game.spawnTimer = 0.0f;
+        game.spawnTimer -= game.currentLevel.spawnInterval;
     }
 }
 
